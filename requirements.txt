@@ -1,0 +1,8 @@
+# 本节点没有必须安装的依赖：
+# - 本地 GGUF：调用 llama.cpp 的 llama-server 子进程（Windows/Linux 用 LM Studio 自带的
+#   backend 或自己下的 llama.cpp 发布包即可），Python 侧只用标准库
+# - 线上接口：标准库 urllib
+#
+# 以下只适用于 macOS Apple Silicon，需要时按 README 手动装进 ComfyUI 的 venv：
+#   pip install --no-deps mlx==0.32.5 mlx-metal==0.32.5 mlx-vlm==0.8.4
+# 故意不写进依赖清单，避免 pip 在 Windows 上解析 mlx 失败。

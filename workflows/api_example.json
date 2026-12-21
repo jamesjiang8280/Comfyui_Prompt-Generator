@@ -1,0 +1,34 @@
+{
+  "_comment": "API 格式示例：可直接 POST 到 http://127.0.0.1:8188/prompt，body 为 {\"prompt\": <本文件内容>}。UI 里请手动搭图。",
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "2": {
+    "class_type": "PromptFormatGenerator",
+    "inputs": {
+      "provider": "本地 · MLX 进程内加载",
+      "model_local": "/Users/jamesjiang/.lmstudio/models/alexgusevski/Huihui-Qwen3-VL-8B-Instruct-abliterated-q8-mlx",
+      "model_api": "qwen-vl-max-latest",
+      "model_override": "",
+      "preset": "MV 分镜 · 运镜描述",
+      "template_text": "",
+      "creative_text": "镜头缓慢推近，女子回眸，雨后霓虹倒影在她旗袍上流动",
+      "base_url": "",
+      "api_key": "",
+      "temperature": 0.7,
+      "max_tokens": 320,
+      "repetition_penalty": 1.05,
+      "seed": -1,
+      "keep_loaded": false,
+      "timeout_sec": 180,
+      "image_max_side": 1024,
+      "max_images": 1,
+      "one_line": true,
+      "retry": 1,
+      "image": ["1", 0]
+    }
+  }
+}
