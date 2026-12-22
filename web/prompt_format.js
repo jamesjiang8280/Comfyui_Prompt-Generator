@@ -57,12 +57,20 @@ function setBoolWidget(node, name, value) {
 }
 
 function applyPreset(node, presetName) {
-  if (!presetsMap || presetName === CUSTOM_PRESET) return;
+  if (!presetsMap || !presetName) return;
+  // 只有「自定义」才读模板框，内置预设一律用自带正文，这里不再往模板框里写字
+  if (presetName === CUSTOM_PRESET) {
+    console.log("[PromptFormat] 已切到「自定义」，本次使用模板框里的内容");
+    return;
+  }
   const preset = presetsMap.get(presetName);
-  if (!preset || !preset.system) return;
-  setTextWidget(node, "template_text", preset.system);
+  if (!preset) return;
   // 多镜头序列这类预设需要保留换行，跟着预设同步 one_line
   if (typeof preset.one_line === "boolean") setBoolWidget(node, "one_line", preset.one_line);
+  const tpl = findWidget(node, "template_text");
+  if (tpl && String(tpl.value || "").trim()) {
+    console.log(`[PromptFormat] 「${presetName}」是内置预设，模板框里的内容本次会被忽略`);
+  }
 }
 
 function providerKind(node) {
@@ -136,12 +144,15 @@ function setupNode(node) {
   }
 
   node.addWidget("button", "刷新模型清单", null, () => refreshActiveModels(node, false));
+  // 模板框只在「自定义」下有用，切换预设后残留的旧文本可能让人误以为在生效，给个一键清空
+  node.addWidget("button", "清空模板框", null, () => {
+    setTextWidget(node, "template_text", "");
+    console.log("[PromptFormat] 模板框已清空");
+  });
 
   loadPresets().then(() => {
-    const tplWidget = findWidget(node, "template_text");
-    if (tplWidget && !String(tplWidget.value || "").trim()) {
-      applyPreset(node, presetWidget?.value);
-    }
+    // 预设表加载完再同步一次 one_line，避免老工作流沿用到不匹配的换行设置
+    applyPreset(node, findWidget(node, "preset")?.value);
   });
 }
 

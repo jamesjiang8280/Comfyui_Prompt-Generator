@@ -35,7 +35,7 @@ from .providers import (
     resolve_api_key,
     resolve_base_url,
 )
-from .templates_loader import find_preset, preset_names
+from .templates_loader import CUSTOM_PRESET, find_preset, preset_names
 
 CATEGORY = "Prompt/提示词"
 
@@ -172,11 +172,11 @@ class PromptFormatGenerator:
                 ),
                 "preset": (
                     presets,
-                    {"default": presets[0], "tooltip": "切预设会把模板自动填进 template_text；选「自定义」则不覆盖"},
+                    {"default": presets[0], "tooltip": "选任一内置预设就用它的内置正文，下方模板框会被忽略；只有选「自定义」才读模板框"},
                 ),
                 "template_text": (
                     "STRING",
-                    {"default": "", "multiline": True, "tooltip": "系统提示词模板。留空则用所选预设，填了就以这里为准"},
+                    {"default": "", "multiline": True, "tooltip": "只在 preset 选「自定义」时生效；选内置预设时这里的内容一律忽略"},
                 ),
                 "creative_text": (
                     "STRING",
@@ -302,17 +302,32 @@ class PromptFormatGenerator:
         key = provider_key(provider)
         preset_info = find_preset(preset)
         template_given = (template_text or "").strip()
-        system_text = template_given or (preset_info.get("system") or "").strip()
-        if not system_text:
-            raise RuntimeError(
-                "系统模板为空：请在 template_text 里填写模板，或把 preset 换成任一内置预设（不要选「自定义」）"
-            )
-        # 用预设正文时，段落/单行由预设决定（多镜头序列必须保留换行）
-        if not template_given and isinstance(preset_info.get("one_line"), bool):
-            one_line = preset_info["one_line"]
+        # 语义：只有选「自定义」才读模板框，其它预设一律用内置正文，模板框内容直接忽略。
+        # 这样老工作流里残留的旧模板、别家预设正文都不会再顶掉当前预设。
+        if preset == CUSTOM_PRESET:
+            system_text = template_given
+            if not system_text:
+                raise RuntimeError(
+                    "选了「自定义」但模板框是空的：请在 template_text 里填写模板，"
+                    "或把 preset 换成任一内置预设（内置预设不看模板框）"
+                )
+        else:
+            system_text = (preset_info.get("system") or "").strip()
+            if not system_text:
+                raise RuntimeError(f"预设「{preset}」的正文为空，请换一个预设或在 templates.json 里补上")
+            if isinstance(preset_info.get("one_line"), bool):
+                # 用预设正文时，段落/单行由预设决定（多镜头序列必须保留换行）
+                one_line = preset_info["one_line"]
+            if template_given:
+                _log(
+                    f"提示：模板框里的 {len(template_given)} 字已被忽略（只有选「{CUSTOM_PRESET}」时才使用），"
+                    f"本次按预设「{preset}」的正文执行"
+                )
 
         override = (model_override or "").strip()
         images = _images_to_pil(image, image_max_side, max_images)
+        if not images and "Qwen-Image" in preset:
+            _log("⚠ 这套预设是改图用的，但当前没有接图：模型容易写出「图中…」这类指代，建议接上 IMAGE 或换预设")
         user_text = _compose_user_text((creative_text or "").strip(), bool(images))
 
         kind = PROVIDERS.get(key, {}).get("kind")
